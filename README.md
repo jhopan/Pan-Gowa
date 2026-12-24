@@ -69,20 +69,17 @@ Download (jhopan static release — no Docker, no compiler, no C runtime):
 - [Latest release (jhopan/Pan-Gowa)](https://github.com/jhopan/Pan-Gowa/releases/latest) — 6 prebuilt static binaries + `checksums.txt`
 - Build from source: see [Build a static, CGO-free binary](#build-a-static-cgo-free-binary) below
 
-Quick install — the release is **private**, so plain `curl` gets a 404. Use the browser
-release page, or `gh` (which authenticates):
+Quick install (Linux / Debian / Ubuntu, one command — verified `200` from the jhopan release):
 
 ```bash
-# one-shot via gh CLI (Linux AMD64 example)
-gh release download -R jhopan/Pan-Gowa --pattern 'gowa-linux-amd64.zip' -D . \
-  && unzip gowa-linux-amd64.zip && chmod +x gowa-linux-amd64 \
-  && sudo mv gowa-linux-amd64 /usr/local/bin/gowa
+curl -L -o gowa.zip https://github.com/jhopan/Pan-Gowa/releases/latest/download/gowa-linux-amd64.zip \
+  && unzip gowa.zip && chmod +x gowa-linux-amd64 && sudo mv gowa-linux-amd64 /usr/local/bin/gowa
 gowa rest -b admin:changeme
 ```
 
-No `gh`? Grab the matching `.zip` from the
-[release page](https://github.com/jhopan/Pan-Gowa/releases/latest), then see
-[Install from the jhopan release](#install-from-the-jhopan-release-no-docker-no-compiler-no-c-runtime) below.
+Other arches (`gowa-linux-arm64.zip`, `gowa-linux-arm.zip`, `gowa-darwin-*`, `gowa-windows-amd64.exe.zip`)
+are in the same [release](https://github.com/jhopan/Pan-Gowa/releases/latest); verify with `checksums.txt`.
+Full walkthrough below: [Install from the jhopan release](#install-from-the-jhopan-release-no-docker-no-compiler-no-c-runtime).
 
 ## Documentation
 
