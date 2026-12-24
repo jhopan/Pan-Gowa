@@ -9,7 +9,6 @@
 </div>
 
 [![GitHub Sponsors](https://img.shields.io/badge/Sponsor-on%20GitHub-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/aldinokemal)
-[![Greptile: The War on Bugs](https://www.greptile.com/badge.svg)](https://www.greptile.com/?utm_source=oss_badge&utm_medium=readme&utm_campaign=greptile_for_open_source)
 
 ## What's new in GOWA v10
 
@@ -45,55 +44,18 @@ Monthly sponsorship helps make ongoing maintenance more sustainable. Individuals
 
 Not ready to sponsor? Reproducible bug reports, documentation improvements, and sharing GOWA also help.
 
-### Supported by
+### Credits
 
-Thanks to **Navicat**, **Unipile**, and **Swiftproxy** for sponsoring this project!
+This project is **GOWA (Go WhatsApp)** by [Aldino Kemal](https://github.com/aldinokemal),
+[github.com/aldinokemal/go-whatsapp-web-multidevice](https://github.com/aldinokemal/go-whatsapp-web-multidevice),
+licensed under [MIT](LICENCE.txt). It is built on:
 
-<table>
-  <thead>
-    <tr>
-      <th width="24%">Sponsor Name</th>
-      <th align="left">Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td align="center">
-        <a href="https://www.navicat.com">
-          <img src="gallery/navicat.png" alt="Navicat" width="150">
-        </a>
-      </td>
-      <td><strong>Navicat Premium</strong> lets developers manage MySQL, PostgreSQL, MongoDB and other databases in one application.</td>
-    </tr>
-    <tr>
-      <td align="center">
-        <a href="https://www.unipile.com/communication-api/messaging-api/whatsapp-api/?utm_source=partner&utm_medium=referral&utm_campaign=gowa">
-          <picture>
-            <source media="(prefers-color-scheme: dark)" srcset="gallery/unipile-logo-dark.png">
-            <img src="gallery/unipile-logo-light.png" alt="Unipile" width="140">
-          </picture>
-        </a>
-      </td>
-      <td>
-        <strong>Hosted WhatsApp API and MCP, no server to set up.</strong>
-        Connect your users' WhatsApp accounts by QR code, then send and receive messages through one API.
-        Unipile runs the sessions and infrastructure for you. LinkedIn, email and calendar also available. GDPR, SOC 2 Type II.
-        <a href="https://www.unipile.com/communication-api/messaging-api/whatsapp-api/?utm_source=partner&utm_medium=referral&utm_campaign=gowa"><strong>Try it free for 7 days →</strong></a>
-      </td>
-    </tr>
-    <tr>
-      <td align="center">
-        <a href="https://www.swiftproxy.net/?ref=aldinokemal">
-          <img src="gallery/swiftproxy.png" alt="Sponsored by Swiftproxy" width="240">
-        </a>
-      </td>
-      <td>
-        <strong>Swiftproxy</strong> offers premium 90M+ residential proxies across 220+ locations, ideal for reliable web access, automation, and global data collection. Free testing available, plus 10% off with code PROXY90.
-        <a href="https://www.swiftproxy.net/?ref=aldinokemal"><strong>Try&nbsp;now&nbsp;→</strong></a>
-      </td>
-    </tr>
-  </tbody>
-</table>
+- **whatsmeow** — WhatsApp multi-device protocol implementation by [Tulir](https://github.com/tulir/whatsmeow).
+- **modernc.org/sqlite** — pure-Go SQLite driver, enabled by the `purego` build tag for static, CGO-free binaries.
+
+This repository is maintained locally for the Pan-Renungan / Pan-Agenpulsa systems:
+static `purego` build workflow plus integration docs (both bots talk to this gateway
+over REST + webhook).
 
 ---
 
@@ -623,6 +585,30 @@ an [offline release directory](docs/voice-plugin.md#docker-builds).
 
 Run `./whatsapp --help` (or `.\whatsapp.exe --help` on Windows) to see all flags. Run `./whatsapp version` to
 print only the version number (for example, `9.6.0`).
+
+### Build a static, CGO-free binary (any OS, no C toolchain)
+
+The default `go build` links cgo SQLite (`go-sqlite3`), which needs a C
+compiler and, on Windows, an MSVC/gcc runtime. To produce a fully static
+binary from any machine (no GCC/MinGW/MSVC), add the `purego` build tag —
+it switches to `modernc.org/sqlite` (pure Go):
+
+```bash
+cd src
+CGO_ENABLED=0 go build -tags purego -trimpath -ldflags "-s -w" -o whatsapp .
+# Windows PowerShell:
+$env:CGO_ENABLED="0"; go build -tags purego -trimpath -ldflags "-s -w" -o whatsapp.exe .
+```
+
+Verified on Windows x64: the resulting `whatsapp.exe` runs with no extra
+runtime dependencies. Pin the version into the binary with:
+
+```
+-X github.com/aldinokemal/go-whatsapp-web-multidevice/config.AppVersion=v10.9.0
+```
+
+(The GitHub `release.yml` workflow builds all platforms this way — see
+`Release (static purego)` — and ships `*.zip` + `sha256sum` checksums.)
 
 ### Cross-compile for Raspberry Pi (ARM)
 
