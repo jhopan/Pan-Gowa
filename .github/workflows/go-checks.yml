@@ -45,17 +45,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - name: Check Docker excludes secrets and uploads
-        run: |
-          dir=$(mktemp -d)
-          mkdir -p "$dir/context/src/"{storages,statics,tmp,infrastructure/chatstorage}
-          cp ../.dockerignore "$dir/context/"
-          touch "$dir/context/src/"{main.go,.env,storages/session.db,statics/upload.go,tmp/cache.go}
-          cp infrastructure/chatstorage/postgres_schema.sql "$dir/context/src/infrastructure/chatstorage/"
-          printf 'FROM scratch\nCOPY . /\n' | docker build -f - -o "type=local,dest=$dir/out" "$dir/context"
-          test -f "$dir/out/src/main.go"
-          cmp infrastructure/chatstorage/postgres_schema.sql "$dir/out/src/infrastructure/chatstorage/postgres_schema.sql"
-          test "$(find "$dir/out" -type f | wc -l)" -eq 2
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: src/go.mod

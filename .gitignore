@@ -4,6 +4,7 @@ main
 main.exe
 src/gowa
 gowa.exe
+temp_gowa.log
 .claude
 
 # Build artifacts

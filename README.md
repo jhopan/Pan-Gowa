@@ -59,17 +59,30 @@ over REST + webhook).
 
 ---
 
-![release version](https://img.shields.io/github/v/release/aldinokemal/go-whatsapp-web-multidevice)
-![Build Image](https://github.com/aldinokemal/go-whatsapp-web-multidevice/actions/workflows/build-docker-image.yaml/badge.svg)
-![Binary Release](https://github.com/aldinokemal/go-whatsapp-web-multidevice/actions/workflows/release.yml/badge.svg)
+![release version](https://img.shields.io/github/v/release/jhopan/Pan-Gowa)
+![Release](https://github.com/jhopan/Pan-Gowa/actions/workflows/release.yml/badge.svg)
 
 ## ARM, AMD64, and MCP Support
 
-Download:
+Download (jhopan static release — no Docker, no compiler, no C runtime):
 
-- [Release](https://github.com/aldinokemal/go-whatsapp-web-multidevice/releases/latest)
-- [Docker Hub](https://hub.docker.com/r/aldinokemal2104/go-whatsapp-web-multidevice/tags)
-- [GitHub Container Registry](https://github.com/aldinokemal/go-whatsapp-web-multidevice/pkgs/container/go-whatsapp-web-multidevice)
+- [Latest release (jhopan/Pan-Gowa)](https://github.com/jhopan/Pan-Gowa/releases/latest) — 6 prebuilt static binaries + `checksums.txt`
+- Build from source: see [Build a static, CGO-free binary](#build-a-static-cgo-free-binary) below
+
+Quick install — the release is **private**, so plain `curl` gets a 404. Use the browser
+release page, or `gh` (which authenticates):
+
+```bash
+# one-shot via gh CLI (Linux AMD64 example)
+gh release download -R jhopan/Pan-Gowa --pattern 'gowa-linux-amd64.zip' -D . \
+  && unzip gowa-linux-amd64.zip && chmod +x gowa-linux-amd64 \
+  && sudo mv gowa-linux-amd64 /usr/local/bin/gowa
+gowa rest -b admin:changeme
+```
+
+No `gh`? Grab the matching `.zip` from the
+[release page](https://github.com/jhopan/Pan-Gowa/releases/latest), then see
+[Install from the jhopan release](#install-from-the-jhopan-release-no-docker-no-compiler-no-c-runtime) below.
 
 ## Documentation
 
@@ -556,19 +569,32 @@ For releases that list `setup` and `doctor` in `whatsapp --help`, see the
 4. Run `go run . rest`.
 5. Open `http://localhost:3000`.
 
-### Docker
+### Install from the jhopan release (no Docker, no compiler, no C runtime)
 
-Docker avoids the need to install Go, FFmpeg, and libwebp directly on the host.
-Official images since v10.2.0 ship the [voice plugin](docs/voice-calls.md) for Linux
-AMD64, ARM64 and ARMv7 under `/opt/gowa-voip`. Voice is off by default.
-Building an image from source requires the pinned public plugin assets or
-an [offline release directory](docs/voice-plugin.md#docker-builds).
+This fork ships static `purego` binaries in every GitHub Release. Pick the asset for your platform:
 
-1. Clone the repository: `git clone https://github.com/aldinokemal/go-whatsapp-web-multidevice`.
-2. Open the cloned directory in a terminal.
-3. Copy the environment file: `cp src/.env.example src/.env`.
-4. Run `docker compose up -d --build`.
-5. Open `http://localhost:3000`.
+- Linux AMD64 → `gowa-linux-amd64.zip`
+- Windows AMD64 → `gowa-windows-amd64.exe.zip`
+- Linux ARM64 → `gowa-linux-arm64.zip`
+- Linux ARMv7 → `gowa-linux-arm.zip`
+- macOS ARM64 (Apple Silicon) → `gowa-darwin-arm64.zip`
+- macOS Intel → `gowa-darwin-amd64.zip`
+
+```bash
+# Linux / macOS
+unzip gowa-linux-amd64.zip && chmod +x gowa-linux-amd64
+./gowa-linux-amd64 rest -b admin:changeme
+```
+
+Windows:
+
+```powershell
+Expand-Archive .\gowa-windows-amd64.exe.zip
+.\gowa-windows-amd64.exe rest -b admin:changeme
+```
+
+Verify the download against `checksums.txt` shipped in the same release. Open
+`http://localhost:3000` once the server is up.
 
 ### Build your own binary
 
@@ -779,144 +805,30 @@ subpath behavior, and the security model.
 - `http://localhost:8080/sse` → `http://localhost:3000/mcp`.
 - 40 granular tools → 5 consolidated tools (agents choose actions through the `type`/`action` field).
 
-### Production REST Server (Docker)
+### Production Server (Static Binary, from jhopan Release)
 
-Using Docker Hub:
+One static binary — no Docker, no compiler, no C runtime. Grab it from the jhopan release,
+then run it with the `rest` subcommand.
 
-```bash
-docker volume create whatsapp-storages
-docker volume create whatsapp-statics
-docker run --detach \
-  --publish 3000:3000 \
-  --name whatsapp \
-  --restart always \
-  --volume whatsapp-storages:/app/storages \
-  --volume whatsapp-statics:/app/statics \
-  aldinokemal2104/go-whatsapp-web-multidevice \
-  rest --autoreply="Don't reply to this message, please"
-```
-
-Using GitHub Container Registry:
+**Linux / macOS (AMD64):**
 
 ```bash
-docker volume create whatsapp-storages
-docker volume create whatsapp-statics
-docker run --detach \
-  --publish 3000:3000 \
-  --name whatsapp \
-  --restart always \
-  --volume whatsapp-storages:/app/storages \
-  --volume whatsapp-statics:/app/statics \
-  ghcr.io/aldinokemal/go-whatsapp-web-multidevice \
-  rest --autoreply="Don't reply to this message, please"
+curl -L -o gowa.zip https://github.com/jhopan/Pan-Gowa/releases/latest/download/gowa-linux-amd64.zip
+unzip gowa.zip && chmod +x gowa-linux-amd64 && sudo mv gowa-linux-amd64 /usr/local/bin/gowa
+gowa rest -b admin:changeme
 ```
 
-### Production REST Server (Docker Compose)
+**Windows (AMD64, PowerShell):**
 
-Create a `docker-compose.yml` file with one of the following configurations.
-
-Using Docker Hub:
-
-```yml
-services:
-  whatsapp:
-    image: aldinokemal2104/go-whatsapp-web-multidevice
-    container_name: whatsapp
-    restart: always
-    ports:
-      - "3000:3000"
-    volumes:
-      - whatsapp_storages:/app/storages
-      - whatsapp_statics:/app/statics
-    command:
-      - rest
-      - --basic-auth=admin:admin
-      - --port=3000
-      - --os=Chrome
-
-volumes:
-  whatsapp_storages:
-  whatsapp_statics:
+```powershell
+Invoke-WebRequest -OutFile gowa.zip https://github.com/jhopan/Pan-Gowa/releases/latest/download/gowa-windows-amd64.exe.zip
+Expand-Archive gowa.zip
+.\gowa-windows-amd64.exe rest -b admin:changeme
 ```
 
-Using GitHub Container Registry:
+Other arches (`gowa-linux-arm64.zip`, `gowa-linux-arm.zip`, `gowa-darwin-arm64.zip`) ship in the same
+[release](https://github.com/jhopan/Pan-Gowa/releases/latest). Verify integrity with `checksums.txt`.
 
-```yml
-services:
-  whatsapp:
-    image: ghcr.io/aldinokemal/go-whatsapp-web-multidevice
-    container_name: whatsapp
-    restart: always
-    ports:
-      - "3000:3000"
-    volumes:
-      - whatsapp_storages:/app/storages
-      - whatsapp_statics:/app/statics
-    command:
-      - rest
-      - --basic-auth=admin:admin
-      - --port=3000
-      - --os=Chrome
-
-volumes:
-  whatsapp_storages:
-  whatsapp_statics:
-```
-
-Using environment variables with Docker Hub:
-
-```yml
-services:
-  whatsapp:
-    image: aldinokemal2104/go-whatsapp-web-multidevice
-    container_name: whatsapp
-    restart: always
-    ports:
-      - "3000:3000"
-    volumes:
-      - whatsapp_storages:/app/storages
-      - whatsapp_statics:/app/statics
-    environment:
-      - APP_BASIC_AUTH=admin:admin
-      - APP_PORT=3000
-      - APP_OS=Chrome
-
-volumes:
-  whatsapp_storages:
-  whatsapp_statics:
-```
-
-Using environment variables with GitHub Container Registry:
-
-```yml
-services:
-  whatsapp:
-    image: ghcr.io/aldinokemal/go-whatsapp-web-multidevice
-    container_name: whatsapp
-    restart: always
-    ports:
-      - "3000:3000"
-    volumes:
-      - whatsapp_storages:/app/storages
-      - whatsapp_statics:/app/statics
-    environment:
-      - APP_BASIC_AUTH=admin:admin
-      - APP_PORT=3000
-      - APP_OS=Chrome
-
-volumes:
-  whatsapp_storages:
-  whatsapp_statics:
-```
-
-Start the selected stack with `docker compose up -d`.
-
-### Production Server (Binary)
-
-Download a binary from the [releases page](https://github.com/aldinokemal/go-whatsapp-web-multidevice/releases), then
-run it with the `rest` subcommand.
-
-You may also fork or modify the source code.
 
 ## Current API
 
