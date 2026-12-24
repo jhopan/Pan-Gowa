@@ -72,13 +72,15 @@ Download (jhopan static release — no Docker, no compiler, no C runtime):
 Quick install (Linux / Debian / Ubuntu, one command — verified `200` from the jhopan release):
 
 ```bash
-curl -L -o gowa.zip https://github.com/jhopan/Pan-Gowa/releases/latest/download/gowa-linux-amd64.zip \
+curl -L -o gowa.zip https://github.com/jhopan/Pan-Gowa/releases/download/latest/gowa-linux-amd64.zip \
   && unzip gowa.zip && chmod +x gowa-linux-amd64 && sudo mv gowa-linux-amd64 /usr/local/bin/gowa
 gowa rest -b admin:changeme
 ```
 
-Other arches (`gowa-linux-arm64.zip`, `gowa-linux-arm.zip`, `gowa-darwin-*`, `gowa-windows-amd64.exe.zip`)
-are in the same [release](https://github.com/jhopan/Pan-Gowa/releases/latest); verify with `checksums.txt`.
+`latest` is a **rolling release** — the release workflow overwrites its assets on every
+versioned tag, so this URL always serves the newest binary. Pin a version instead with
+`/releases/download/vX.Y.Z/...`. Other arches (`gowa-linux-arm64.zip`, `gowa-linux-arm.zip`,
+`gowa-darwin-*`, `gowa-windows-amd64.exe.zip`) live in the same release; verify with `checksums.txt`.
 Full walkthrough below: [Install from the jhopan release](#install-from-the-jhopan-release-no-docker-no-compiler-no-c-runtime).
 
 ## Documentation

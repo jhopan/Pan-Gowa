@@ -60,16 +60,37 @@ jobs:
         working-directory: src
         run: sha256sum *.zip | sort > checksums.txt
 
-      - name: Create release
+      - name: Create versioned release
         if: github.event_name == 'push'
         working-directory: src
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           files="$(ls *.zip | tr '\n' ' ')"
-          gh release create "${{ github.ref_name }}" \
-            --title "GOWA ${{ github.ref_name }} (static purego)" \
-            --notes "Static binaries (CGO_ENABLED=0, -tags purego). Windows: no C runtime needed.
+          notes="Static binaries (CGO_ENABLED=0, -tags purego). Windows: no C runtime needed.
 
-          Verify: \`sha256sum -c checksums.txt\`" \
-            $files checksums.txt
+          Verify: \`sha256sum -c checksums.txt\`"
+          # idempoten: re-trigger tag yang sama -> update asset, jangan error
+          if gh release view "${{ github.ref_name }}" >/dev/null 2>&1; then
+            gh release upload "${{ github.ref_name }}" $files checksums.txt --clobber
+          else
+            gh release create "${{ github.ref_name }}" \
+              --title "GOWA ${{ github.ref_name }} (static purego)" \
+              --notes "$notes" $files checksums.txt
+          fi
+
+      - name: Update rolling latest release
+        if: github.event_name == 'push'
+        working-directory: src
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files="$(ls *.zip | tr '\n' ' ')"
+          # tag: latest (rolling, asset di-overwrite tiap rilis baru)
+          # URL stabil: https://github.com/jhopan/Pan-Gowa/releases/latest/download/...
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest $files checksums.txt --clobber
+          else
+            gh release create latest --title "GOWA latest (static purego)" \
+              --notes "Selalu menunjuk binary rilis terbaru." $files checksums.txt
+          fi
