@@ -10,95 +10,66 @@ permissions:
   contents: write
 
 # Static binaries: CGO_ENABLED=0 + -tags purego (modernc.org/sqlite, SQLite pure-Go).
-# Cross-compiled dari 1 runner ubuntu - tanpa mingw/MSVC/gcc cross toolchain,
-# tanpa secret eksternal. Output: gowa-<os>-<arch>[.exe].zip + sha256 per file.
-# Catat: release lama (goreleaser + CGO_ENABLED=1 + cross-gcc) dihapus karena
-# butuh toolchain C yang tidak tersedia di runner ini; varian cgo tersedia via
-# image Docker (build-docker-image.yaml).
+# 1 runner ubuntu cross-compile 6 target - tanpa mingw/MSVC/gcc cross toolchain,
+# tanpa secret eksternal. Semua dalam 1 job sehingga tidak perlu
+# upload/download-artifact (action itu tidak ada di actions.lock).
+# Hanya action yang ter-pin di .github/workflows/actions.lock yang dipakai.
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - goos: windows
-            goarch: amd64
-            target: windows-amd64
-          - goos: linux
-            goarch: amd64
-            target: linux-amd64
-          - goos: linux
-            goarch: arm64
-            target: linux-arm64
-          - goos: linux
-            goarch: arm
-            goarm: "7"
-            target: linux-armv7
-          - goos: darwin
-            goarch: amd64
-            target: darwin-amd64
-          - goos: darwin
-            goarch: arm64
-            target: darwin-arm64
-    env:
-      GOOS: ${{ matrix.goos }}
-      GOARCH: ${{ matrix.goarch }}
-      CGO_ENABLED: "0"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: src/go.mod
           cache-dependency-path: src/go.sum
 
-      - name: Build static binary
+      - name: Build static binaries
         working-directory: src
+        env:
+          CGO_ENABLED: "0"
         run: |
-          # Default: AppVersion di source; tag semver (vX.Y.Z) meng-override
           version="$(grep -oP 'AppVersion\s*=\s*"\K[^"]+' config/settings.go)"
+          # tag semver (mis. v10.9.1) meng-override; dispatch dari branch -> AppVersion source
           case "${{ github.ref_name }}" in v[0-9]*) version="${{ github.ref_name }}";; esac
-          echo "Building ${{ matrix.target }} as $version"
-          GOARM="${{ matrix.goarm }}" go build \
-            -tags purego \
-            -trimpath \
-            -ldflags "-s -w -X github.com/aldinokemal/go-whatsapp-web-multidevice/config.AppVersion=$version" \
-            -o "gowa-${{ matrix.target }}${{ matrix.goos == 'windows' && '.exe' || '' }}" \
-            .
-
-      - name: Package
-        run: |
-          bin="gowa-${{ matrix.target }}${{ matrix.goos == 'windows' && '.exe' || '' }}"
-          zip -j "$bin.zip" "$bin"
-          sha256sum "$bin.zip" > "$bin.zip.sha256"
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ${{ matrix.target }}
-          path: |
-            gowa-${{ matrix.target }}${{ matrix.goos == 'windows' && '.exe' || '' }}.zip
-            gowa-${{ matrix.target }}${{ matrix.goos == 'windows' && '.exe' || '' }}.zip.sha256
-
-  release:
-    needs: build
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          merge-multiple: true
+          echo "Building GOWA $version (static purego)"
+          build() { # args: GOOS GOARCH [GOARM] [EXE]
+            local goos="$1" goarch="$2" goarm="$3" ext="${4:-}"
+            local out="gowa-${goos}-${goarch}${ext}"
+            echo "== $out =="
+            GOOS="$goos" GOARCH="$goarch" GOARM="$goarm" go build \
+              -tags purego -trimpath \
+              -ldflags "-s -w -X github.com/aldinokemal/go-whatsapp-web-multidevice/config.AppVersion=$version" \
+              -o "$out" .
+            zip -j "$out.zip" "$out"
+            sha256sum "$out.zip" > "$out.zip.sha256"
+            rm -f "$out"
+          }
+          build windows amd64 "" ".exe"
+          build linux   amd64
+          build linux   arm64
+          build linux   arm 7
+          build darwin  amd64
+          build darwin  arm64
+          ls -la *.zip
 
       - name: Checksums
+        working-directory: src
         run: sha256sum *.zip | sort > checksums.txt
 
       - name: Create release
+        if: github.event_name == 'push'
+        working-directory: src
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           files="$(ls *.zip | tr '\n' ' ')"
           gh release create "${{ github.ref_name }}" \
             --title "GOWA ${{ github.ref_name }} (static purego)" \
+            --notes "Static binaries (CGO_ENABLED=0, -tags purego). Windows: no C runtime needed.
+
+          Verify: \`sha256sum -c checksums.txt\`" \
             $files checksums.txt
